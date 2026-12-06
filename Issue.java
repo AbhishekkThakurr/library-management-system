@@ -1,4 +1,5 @@
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 
 public class Issue {
     private final String bookId;
@@ -41,6 +42,26 @@ public class Issue {
 
     public boolean isOverdue(LocalDate today) {
         return !isReturned() && today.isAfter(dueDate);
+    }
+
+    /** Days left until the due date. Negative when overdue, 0 when due today. */
+    public long daysUntilDue(LocalDate today) {
+        return ChronoUnit.DAYS.between(today, dueDate);
+    }
+
+    /** Whole days overdue. 0 when not overdue. */
+    public long overdueDays(LocalDate today) {
+        long days = ChronoUnit.DAYS.between(dueDate, today);
+        return days > 0 ? days : 0;
+    }
+
+    /** Days late the book was returned. 0 when returned on time or not yet returned. */
+    public long lateDays() {
+        if (!isReturned()) {
+            return 0;
+        }
+        long days = ChronoUnit.DAYS.between(dueDate, returnDate);
+        return days > 0 ? days : 0;
     }
 
     public void markReturned(LocalDate date) {
