@@ -1,5 +1,6 @@
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Scanner;
 
@@ -29,7 +30,9 @@ public class LibraryManagement {
                 case "5" -> searchBook();
                 case "6" -> searchMember();
                 case "7" -> issueBook();
-                case "8", "0", "exit", "quit" -> running = false;
+                case "8" -> returnBook();
+                case "9" -> listIssuedBooks();
+                case "10", "0", "exit", "quit" -> running = false;
                 default -> System.out.println("Invalid choice. Enter a number from the menu.");
             }
         }
@@ -37,11 +40,13 @@ public class LibraryManagement {
     }
 
     private void printMenu() {
+        LocalDate today = LocalDate.now();
         long activeIssues = issues.stream().filter(issue -> !issue.isReturned()).count();
+        long overdueIssues = issues.stream().filter(issue -> issue.isOverdue(today)).count();
         System.out.println();
         System.out.println("===== Library Management System =====");
         System.out.println("Books: " + books.size() + "  |  Members: " + members.size()
-                + "  |  Issued: " + activeIssues);
+                + "  |  Issued: " + activeIssues + "  |  Overdue: " + overdueIssues);
         System.out.println("1. Add a book");
         System.out.println("2. Add a member");
         System.out.println("3. List all books");
@@ -49,7 +54,9 @@ public class LibraryManagement {
         System.out.println("5. Search a book");
         System.out.println("6. Search a member");
         System.out.println("7. Issue a book to a member");
-        System.out.println("8. Exit  (or type 0 / exit / quit)");
+        System.out.println("8. Return a book");
+        System.out.println("9. View issued books");
+        System.out.println("10. Exit  (or type 0 / exit / quit)");
         System.out.print("Choose an option: ");
     }
 
@@ -261,15 +268,115 @@ public class LibraryManagement {
                 + ". Due back on " + dueDate + " (" + LOAN_DAYS + " days).");
     }
 
-    private boolean hasActiveIssue(String memberId, String bookId) {
+    private void returnBook() {
+        List<Issue> active = activeIssues();
+        if (active.isEmpty()) {
+            System.out.println("No books are issued right now. Issue a book first (option 7).");
+            return;
+        }
+
+        System.out.print("Member ID: ");
+        String memberId = scanner.nextLine().trim();
+        Member member = findMember(memberId);
+        if (member == null) {
+            System.out.println("No member with ID " + memberId + " found.");
+            return;
+        }
+
+        System.out.print("Book ID: ");
+        String bookId = scanner.nextLine().trim();
+        Book book = findBook(bookId);
+        if (book == null) {
+            System.out.println("No book with ID " + bookId + " found.");
+            return;
+        }
+
+        Issue issue = findActiveIssue(member.getMemberId(), book.getBookId());
+        if (issue == null) {
+            System.out.println(member.getName() + " does not have \"" + book.getTitle()
+                    + "\" issued. Nothing to return.");
+            return;
+        }
+
+        LocalDate today = LocalDate.now();
+        issue.markReturned(today);
+        if (!book.returnCopy()) {
+            System.out.println("Note: available copies were already at the total for \""
+                    + book.getTitle() + "\"; the return was still recorded.");
+        }
+
+        long late = issue.lateDays();
+        if (late > 0) {
+            System.out.println("Returned \"" + book.getTitle() + "\" from " + member.getName()
+                    + " on " + today + ". It was " + late + (late == 1 ? " day" : " days")
+                    + " late (due " + issue.getDueDate() + ").");
+        } else {
+            System.out.println("Returned \"" + book.getTitle() + "\" from " + member.getName()
+                    + " on " + today + ". On time (due " + issue.getDueDate() + ").");
+        }
+    }
+
+    private void listIssuedBooks() {
+        List<Issue> active = activeIssues();
+        if (active.isEmpty()) {
+            System.out.println("No books are issued right now.");
+            return;
+        }
+        active.sort(Comparator.comparing(Issue::getDueDate));
+        LocalDate today = LocalDate.now();
+        long overdue = active.stream().filter(issue -> issue.isOverdue(today)).count();
+        System.out.println("--- Issued books (" + active.size() + ", overdue: " + overdue
+                + ") — sorted by due date ---");
+        for (Issue issue : active) {
+            System.out.println(formatIssueLine(issue, today));
+        }
+    }
+
+    private String formatIssueLine(Issue issue, LocalDate today) {
+        Book book = findBook(issue.getBookId());
+        Member member = findMember(issue.getMemberId());
+        String title = book != null ? book.getTitle() : issue.getBookId();
+        String name = member != null ? member.getName() : issue.getMemberId();
+        long daysLeft = issue.daysUntilDue(today);
+        String dueText;
+        if (daysLeft > 0) {
+            dueText = "due " + issue.getDueDate() + " (in " + daysLeft
+                    + (daysLeft == 1 ? " day" : " days") + ")";
+        } else if (daysLeft == 0) {
+            dueText = "due " + issue.getDueDate() + " (due today)";
+        } else {
+            long overdue = issue.overdueDays(today);
+            dueText = "OVERDUE since " + issue.getDueDate() + " (" + overdue
+                    + (overdue == 1 ? " day" : " days") + " overdue)";
+        }
+        return String.format("%s | \"%s\" -> %s (%s) | issued %s | %s",
+                issue.getBookId(), title, name, issue.getMemberId(),
+                issue.getIssueDate(), dueText);
+    }
+
+    private List<Issue> activeIssues() {
+        List<Issue> active = new ArrayList<>();
+        for (Issue issue : issues) {
+            if (!issue.isReturned()) {
+                active.add(issue);
+            }
+        }
+        return active;
+    }
+
+    private Issue findActiveIssue(String memberId, String bookId) {
         for (Issue issue : issues) {
             if (!issue.isReturned()
                     && issue.getMemberId().equalsIgnoreCase(memberId)
                     && issue.getBookId().equalsIgnoreCase(bookId)) {
-                return true;
+                return issue;
             }
         }
-        return false;
+        return null;
+    }
+
+    private boolean hasActiveIssue(String memberId, String bookId) {
+        return findActiveIssue(memberId, bookId) != null;
     }
 
     private long activeIssueCount(String memberId) {
