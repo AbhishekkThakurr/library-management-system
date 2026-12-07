@@ -18,6 +18,7 @@ public class LibraryManagement {
     }
 
     private void run() {
+        loadSavedData();
         boolean running = true;
         while (running) {
             printMenu();
@@ -32,11 +33,43 @@ public class LibraryManagement {
                 case "7" -> issueBook();
                 case "8" -> returnBook();
                 case "9" -> listIssuedBooks();
-                case "10", "0", "exit", "quit" -> running = false;
+                case "10" -> saveData();
+                case "11" -> loadData();
+                case "12", "0", "exit", "quit" -> running = false;
                 default -> System.out.println("Invalid choice. Enter a number from the menu.");
             }
         }
+        saveData();
         System.out.println("Goodbye!");
+    }
+
+    /** Loads saved data at startup, so books, members and issues survive closing the app. Day 4. */
+    private void loadSavedData() {
+        books.addAll(LibraryStorage.loadBooks());
+        members.addAll(LibraryStorage.loadMembers());
+        issues.addAll(LibraryStorage.loadIssues());
+        int total = books.size() + members.size() + issues.size();
+        if (total > 0) {
+            System.out.println("Loaded saved data: " + books.size() + " book(s), "
+                    + members.size() + " member(s), " + issues.size() + " issue(s).");
+        }
+    }
+
+    /** Writes all data to books.csv, members.csv and issues.csv. Day 4. */
+    private void saveData() {
+        LibraryStorage.saveBooks(books);
+        LibraryStorage.saveMembers(members);
+        LibraryStorage.saveIssues(issues);
+        System.out.println("Saved: " + books.size() + " book(s), " + members.size()
+                + " member(s), " + issues.size() + " issue(s) to books.csv, members.csv, issues.csv.");
+    }
+
+    /** Reloads data from the CSV files, replacing what is currently in memory. Day 4. */
+    private void loadData() {
+        books.clear();
+        members.clear();
+        issues.clear();
+        loadSavedData();
     }
 
     private void printMenu() {
@@ -56,7 +89,9 @@ public class LibraryManagement {
         System.out.println("7. Issue a book to a member");
         System.out.println("8. Return a book");
         System.out.println("9. View issued books");
-        System.out.println("10. Exit  (or type 0 / exit / quit)");
+        System.out.println("10. Save data to CSV files");
+        System.out.println("11. Load data from CSV files");
+        System.out.println("12. Exit  (or type 0 / exit / quit)");
         System.out.print("Choose an option: ");
     }
 
