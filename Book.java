@@ -13,6 +13,19 @@ public class Book {
         this.availableCopies = totalCopies;
     }
 
+    /**
+     * Used when loading saved data, where some copies may already be
+     * issued. Available copies are clamped to 0..totalCopies so a
+     * damaged save file can never create an impossible book. Day 4.
+     */
+    public Book(String bookId, String title, String author, int totalCopies, int availableCopies) {
+        this.bookId = bookId;
+        this.title = title;
+        this.author = author;
+        this.totalCopies = totalCopies;
+        this.availableCopies = Math.max(0, Math.min(availableCopies, totalCopies));
+    }
+
     public String getBookId() {
         return bookId;
     }
