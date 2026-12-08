@@ -35,7 +35,8 @@ public class LibraryManagement {
                 case "9" -> listIssuedBooks();
                 case "10" -> saveData();
                 case "11" -> loadData();
-                case "12", "0", "exit", "quit" -> running = false;
+                case "12" -> reportsMenu();
+                case "13", "0", "exit", "quit" -> running = false;
                 default -> System.out.println("Invalid choice. Enter a number from the menu.");
             }
         }
@@ -91,7 +92,8 @@ public class LibraryManagement {
         System.out.println("9. View issued books");
         System.out.println("10. Save data to CSV files");
         System.out.println("11. Load data from CSV files");
-        System.out.println("12. Exit  (or type 0 / exit / quit)");
+        System.out.println("12. Reports (available vs issued, overdue, member history)");
+        System.out.println("13. Exit  (or type 0 / exit / quit)");
         System.out.print("Choose an option: ");
     }
 
@@ -387,6 +389,40 @@ public class LibraryManagement {
         return String.format("%s | \"%s\" -> %s (%s) | issued %s | %s",
                 issue.getBookId(), title, name, issue.getMemberId(),
                 issue.getIssueDate(), dueText);
+    }
+
+    /** Reports sub-menu. Day 5: available vs issued, overdue books, member issue history. */
+    private void reportsMenu() {
+        System.out.println("--- Reports ---");
+        System.out.println("1. Available vs issued");
+        System.out.println("2. Overdue books");
+        System.out.println("3. Member issue history");
+        System.out.println("0. Back to main menu");
+        System.out.print("Choose a report: ");
+        String choice = scanner.nextLine().trim();
+        switch (choice) {
+            case "1" -> LibraryReports.printAvailabilityReport(books, issues);
+            case "2" -> LibraryReports.printOverdueReport(books, members, issues, LocalDate.now());
+            case "3" -> memberHistoryReport();
+            case "0" -> System.out.println("Back to main menu.");
+            default -> System.out.println("Invalid choice. Enter 1, 2, 3 or 0.");
+        }
+    }
+
+    /** Asks for a member ID, then prints that member's full issue history. Day 5. */
+    private void memberHistoryReport() {
+        if (members.isEmpty()) {
+            System.out.println("No members yet. Add a member first (option 2).");
+            return;
+        }
+        System.out.print("Member ID: ");
+        String memberId = scanner.nextLine().trim();
+        Member member = findMember(memberId);
+        if (member == null) {
+            System.out.println("No member with ID " + memberId + " found.");
+            return;
+        }
+        LibraryReports.printMemberHistory(member, books, issues, LocalDate.now());
     }
 
     private List<Issue> activeIssues() {
