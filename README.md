@@ -2,9 +2,9 @@
 
 A console-based Java app for managing a small library — add books and members, search the catalogue, issue books to members, take returns, and track due dates.
 
-**Status: Week 4 project, Day 4 of 7 done.**
+**Status: Week 4 project, Day 5 of 7 done.**
 
-## Features (Day 4)
+## Features (Day 5)
 - Add a book with a book ID, title, author, and total copies
 - Add a member with a member ID, name, and course
 - List all books with available/total copies
@@ -16,6 +16,7 @@ A console-based Java app for managing a small library — add books and members,
 - View issued books: every active issue with book title, member name, issue date and due status — due in N days, due today, or overdue by N days — sorted by due date, with an overdue count
 - Due-date tracking: the menu header shows issued and overdue counts; `Issue` computes days until due, overdue days and late days with `java.time.temporal.ChronoUnit`
 - CSV save/load: books, members and issues are saved to `books.csv`, `members.csv` and `issues.csv` — automatically when the app starts and exits, and on demand from menu options 10 (save) and 11 (load); data survives closing the app, including available-copy counts and returned-issue history
+- Reports (menu option 12, in `LibraryReports`): available vs issued — title/copy totals, fully available / partly issued / fully issued counts, and one line per book sorted by title; overdue books — most overdue first, with the member holding each book; and member issue history — active and returned loans newest first, with late-return and overdue-now counts. Reports are read-only and warn if active issue records do not match copies out
 - Duplicate book IDs and duplicate member IDs are rejected (case-insensitive)
 - Blank fields are rejected; total copies must be a whole number of at least 1
 - Book copies are tracked in the `Book` model (`borrowCopy` / `returnCopy` / `isAvailable`); each issue is stored as an `Issue` record with issue, due and return dates
@@ -28,16 +29,16 @@ A console-based Java app for managing a small library — add books and members,
 | 2 | Search a book or member, issue a book to a member ✅ |
 | 3 | Return a book, view issued books, due-date tracking ✅ |
 | 4 | Save and load books, members and issues from CSV files ✅ |
-| 5 | Reports: available vs issued, overdue books, member issue history |
+| 5 | Reports: available vs issued, overdue books, member issue history ✅ |
 | 6 | Edit, delete records, input validation and a cleaner menu |
 | 7 | Final polish, sample data, complete README |
 
 ## Concepts used
-Classes and objects, `ArrayList`, loops, switch expressions, `Scanner` input, `java.time.LocalDate` with `ChronoUnit.DAYS` for due/overdue/late calculations, `Comparator` sorting by due date, streams for issued/overdue counts, and validation (blank checks, duplicate checks, availability and per-member limit checks, `NumberFormatException` handling for the copies count). File I/O with `BufferedReader` / `PrintWriter` and try-with-resources for the CSV save/load in `LibraryStorage`, `LocalDate.parse` for dates read back from files, and a second `Book` constructor that restores the available-copies count when loading (clamped to 0..totalCopies, so a damaged save file can never create an impossible book). Book availability is kept as state on the model itself, so issuing and returning only change `availableCopies`, while the `Issue` list keeps the loan history.
+Classes and objects, `ArrayList`, loops, switch expressions, `Scanner` input, `java.time.LocalDate` with `ChronoUnit.DAYS` for due/overdue/late calculations, `Comparator` sorting by due date, streams for issued/overdue counts, and validation (blank checks, duplicate checks, availability and per-member limit checks, `NumberFormatException` handling for the copies count). File I/O with `BufferedReader` / `PrintWriter` and try-with-resources for the CSV save/load in `LibraryStorage`, `LocalDate.parse` for dates read back from files, and a second `Book` constructor that restores the available-copies count when loading (clamped to 0..totalCopies, so a damaged save file can never create an impossible book). Reports live in a separate `LibraryReports` class of static, read-only methods, using `Comparator` sorting (by title, by overdue days, by issue date) and stream counts. Book availability is kept as state on the model itself, so issuing and returning only change `availableCopies`, while the `Issue` list keeps the loan history.
 
 ## How to run
 ```bash
-javac Book.java Member.java Issue.java LibraryStorage.java LibraryManagement.java
+javac Book.java Member.java Issue.java LibraryStorage.java LibraryReports.java LibraryManagement.java
 java LibraryManagement
 ```
 
@@ -58,7 +59,8 @@ Books: 0  |  Members: 0  |  Issued: 0  |  Overdue: 0
 9. View issued books
 10. Save data to CSV files
 11. Load data from CSV files
-12. Exit  (or type 0 / exit / quit)
+12. Reports (available vs issued, overdue, member history)
+13. Exit  (or type 0 / exit / quit)
 Choose an option: 1
 Book ID: B101
 Title: Java Programming
