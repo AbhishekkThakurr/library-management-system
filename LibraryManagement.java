@@ -36,7 +36,11 @@ public class LibraryManagement {
                 case "10" -> saveData();
                 case "11" -> loadData();
                 case "12" -> reportsMenu();
-                case "13", "0", "exit", "quit" -> running = false;
+                case "13" -> editBook();
+                case "14" -> editMember();
+                case "15" -> deleteBook();
+                case "16" -> deleteMember();
+                case "17", "0", "exit", "quit" -> running = false;
                 default -> System.out.println("Invalid choice. Enter a number from the menu.");
             }
         }
@@ -81,27 +85,28 @@ public class LibraryManagement {
         System.out.println("===== Library Management System =====");
         System.out.println("Books: " + books.size() + "  |  Members: " + members.size()
                 + "  |  Issued: " + activeIssues + "  |  Overdue: " + overdueIssues);
-        System.out.println("1. Add a book");
-        System.out.println("2. Add a member");
-        System.out.println("3. List all books");
-        System.out.println("4. List all members");
-        System.out.println("5. Search a book");
-        System.out.println("6. Search a member");
-        System.out.println("7. Issue a book to a member");
-        System.out.println("8. Return a book");
+        System.out.println("-- Books and members --");
+        System.out.println("1. Add a book            2. Add a member");
+        System.out.println("3. List all books        4. List all members");
+        System.out.println("5. Search a book         6. Search a member");
+        System.out.println("-- Issue and return --");
+        System.out.println("7. Issue a book          8. Return a book");
         System.out.println("9. View issued books");
-        System.out.println("10. Save data to CSV files");
-        System.out.println("11. Load data from CSV files");
+        System.out.println("-- Data and reports --");
+        System.out.println("10. Save to CSV          11. Load from CSV");
         System.out.println("12. Reports (available vs issued, overdue, member history)");
-        System.out.println("13. Exit  (or type 0 / exit / quit)");
+        System.out.println("-- Edit and delete --");
+        System.out.println("13. Edit a book          14. Edit a member");
+        System.out.println("15. Delete a book        16. Delete a member");
+        System.out.println("17. Exit  (or type 0 / exit / quit)");
         System.out.print("Choose an option: ");
     }
 
     private void addBook() {
         System.out.print("Book ID: ");
         String bookId = scanner.nextLine().trim();
-        if (bookId.isBlank()) {
-            System.out.println("Book ID cannot be blank.");
+        if (!InputValidator.isValidId(bookId)) {
+            System.out.println("Book ID must use only letters, digits, '-' or '_' (no spaces or commas).");
             return;
         }
         if (findBook(bookId) != null) {
@@ -110,30 +115,25 @@ public class LibraryManagement {
         }
 
         System.out.print("Title: ");
-        String title = scanner.nextLine().trim();
+        String title = InputValidator.cleanText(scanner.nextLine());
         if (title.isBlank()) {
             System.out.println("Title cannot be blank.");
             return;
         }
 
         System.out.print("Author: ");
-        String author = scanner.nextLine().trim();
+        String author = InputValidator.cleanText(scanner.nextLine());
         if (author.isBlank()) {
             System.out.println("Author cannot be blank.");
             return;
         }
 
         System.out.print("Total copies: ");
-        String copiesText = scanner.nextLine().trim();
-        int totalCopies;
-        try {
-            totalCopies = Integer.parseInt(copiesText);
-        } catch (NumberFormatException e) {
-            System.out.println("Total copies must be a whole number.");
-            return;
-        }
-        if (totalCopies <= 0) {
-            System.out.println("Total copies must be at least 1.");
+        Integer totalCopies = InputValidator.parseIntInRange(
+                scanner.nextLine(), 1, InputValidator.MAX_TOTAL_COPIES);
+        if (totalCopies == null) {
+            System.out.println("Total copies must be a whole number from 1 to "
+                    + InputValidator.MAX_TOTAL_COPIES + ".");
             return;
         }
 
@@ -144,8 +144,8 @@ public class LibraryManagement {
     private void addMember() {
         System.out.print("Member ID: ");
         String memberId = scanner.nextLine().trim();
-        if (memberId.isBlank()) {
-            System.out.println("Member ID cannot be blank.");
+        if (!InputValidator.isValidId(memberId)) {
+            System.out.println("Member ID must use only letters, digits, '-' or '_' (no spaces or commas).");
             return;
         }
         if (findMember(memberId) != null) {
@@ -154,14 +154,14 @@ public class LibraryManagement {
         }
 
         System.out.print("Name: ");
-        String name = scanner.nextLine().trim();
+        String name = InputValidator.cleanText(scanner.nextLine());
         if (name.isBlank()) {
             System.out.println("Name cannot be blank.");
             return;
         }
 
         System.out.print("Course: ");
-        String course = scanner.nextLine().trim();
+        String course = InputValidator.cleanText(scanner.nextLine());
         if (course.isBlank()) {
             System.out.println("Course cannot be blank.");
             return;
@@ -389,6 +389,156 @@ public class LibraryManagement {
         return String.format("%s | \"%s\" -> %s (%s) | issued %s | %s",
                 issue.getBookId(), title, name, issue.getMemberId(),
                 issue.getIssueDate(), dueText);
+    }
+
+
+    /** Edits a book's title, author or total copies. Blank keeps the current value. Day 6. */
+    private void editBook() {
+        if (books.isEmpty()) {
+            System.out.println("No books yet. Add a book first (option 1).");
+            return;
+        }
+        System.out.print("Book ID to edit: ");
+        Book book = findBook(scanner.nextLine().trim());
+        if (book == null) {
+            System.out.println("No book with that ID found.");
+            return;
+        }
+        System.out.println("Editing: " + book);
+        System.out.println("Press Enter to keep the current value.");
+
+        System.out.print("New title [" + book.getTitle() + "]: ");
+        String title = InputValidator.cleanText(scanner.nextLine());
+        if (!title.isBlank() && !book.setTitle(title)) {
+            System.out.println("Title was not changed.");
+        }
+
+        System.out.print("New author [" + book.getAuthor() + "]: ");
+        String author = InputValidator.cleanText(scanner.nextLine());
+        if (!author.isBlank() && !book.setAuthor(author)) {
+            System.out.println("Author was not changed.");
+        }
+
+        System.out.print("New total copies [" + book.getTotalCopies()
+                + "] (" + book.getIssuedCopies() + " issued now): ");
+        String copiesText = scanner.nextLine().trim();
+        if (!copiesText.isBlank()) {
+            Integer totalCopies = InputValidator.parseIntInRange(
+                    copiesText, 1, InputValidator.MAX_TOTAL_COPIES);
+            if (totalCopies == null) {
+                System.out.println("Total copies must be a whole number from 1 to "
+                        + InputValidator.MAX_TOTAL_COPIES + ". Copies were not changed.");
+            } else if (!book.setTotalCopies(totalCopies)) {
+                System.out.println("Total copies cannot be less than the "
+                        + book.getIssuedCopies() + " copies issued right now. Copies were not changed.");
+            }
+        }
+        System.out.println("Book updated: " + book);
+    }
+
+    /** Edits a member's name or course. Blank keeps the current value. Day 6. */
+    private void editMember() {
+        if (members.isEmpty()) {
+            System.out.println("No members yet. Add a member first (option 2).");
+            return;
+        }
+        System.out.print("Member ID to edit: ");
+        Member member = findMember(scanner.nextLine().trim());
+        if (member == null) {
+            System.out.println("No member with that ID found.");
+            return;
+        }
+        System.out.println("Editing: " + member);
+        System.out.println("Press Enter to keep the current value.");
+
+        System.out.print("New name [" + member.getName() + "]: ");
+        String name = InputValidator.cleanText(scanner.nextLine());
+        if (!name.isBlank() && !member.setName(name)) {
+            System.out.println("Name was not changed.");
+        }
+
+        System.out.print("New course [" + member.getCourse() + "]: ");
+        String course = InputValidator.cleanText(scanner.nextLine());
+        if (!course.isBlank() && !member.setCourse(course)) {
+            System.out.println("Course was not changed.");
+        }
+        System.out.println("Member updated: " + member);
+    }
+
+    /**
+     * Deletes a book after confirmation. Refused while copies are issued,
+     * so a loan can never point at a book that no longer exists; returned
+     * history is kept and shows the book ID. Day 6.
+     */
+    private void deleteBook() {
+        if (books.isEmpty()) {
+            System.out.println("No books yet. Add a book first (option 1).");
+            return;
+        }
+        System.out.print("Book ID to delete: ");
+        Book book = findBook(scanner.nextLine().trim());
+        if (book == null) {
+            System.out.println("No book with that ID found.");
+            return;
+        }
+        long active = activeIssueCountForBook(book.getBookId());
+        if (active > 0) {
+            System.out.println("Cannot delete \"" + book.getTitle() + "\": " + active
+                    + " cop" + (active == 1 ? "y is" : "ies are")
+                    + " issued right now. Take the returns first.");
+            return;
+        }
+        if (!confirm("Delete book: " + book + " ?")) {
+            System.out.println("Delete cancelled.");
+            return;
+        }
+        books.remove(book);
+        System.out.println("Book deleted: " + book.getBookId() + " | " + book.getTitle());
+    }
+
+    /**
+     * Deletes a member after confirmation. Refused while the member holds
+     * issued books; returned history is kept and shows the member ID. Day 6.
+     */
+    private void deleteMember() {
+        if (members.isEmpty()) {
+            System.out.println("No members yet. Add a member first (option 2).");
+            return;
+        }
+        System.out.print("Member ID to delete: ");
+        Member member = findMember(scanner.nextLine().trim());
+        if (member == null) {
+            System.out.println("No member with that ID found.");
+            return;
+        }
+        long active = activeIssueCount(member.getMemberId());
+        if (active > 0) {
+            System.out.println("Cannot delete " + member.getName() + ": " + active
+                    + " book(s) issued right now. Take the returns first.");
+            return;
+        }
+        if (!confirm("Delete member: " + member + " ?")) {
+            System.out.println("Delete cancelled.");
+            return;
+        }
+        members.remove(member);
+        System.out.println("Member deleted: " + member.getMemberId() + " | " + member.getName());
+    }
+
+    /** Asks a yes/no question; only an explicit y/yes counts as yes. Day 6. */
+    private boolean confirm(String question) {
+        System.out.print(question + " Type y to confirm: ");
+        return InputValidator.isYes(scanner.nextLine());
+    }
+
+    private long activeIssueCountForBook(String bookId) {
+        long count = 0;
+        for (Issue issue : issues) {
+            if (!issue.isReturned() && issue.getBookId().equalsIgnoreCase(bookId)) {
+                count++;
+            }
+        }
+        return count;
     }
 
     /** Reports sub-menu. Day 5: available vs issued, overdue books, member issue history. */
