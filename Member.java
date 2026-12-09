@@ -1,7 +1,7 @@
 public class Member {
     private final String memberId;
-    private final String name;
-    private final String course;
+    private String name;
+    private String course;
 
     public Member(String memberId, String name, String course) {
         this.memberId = memberId;
@@ -19,6 +19,24 @@ public class Member {
 
     public String getCourse() {
         return course;
+    }
+
+    /** Edits the name; blank names are rejected. Day 6. */
+    public boolean setName(String name) {
+        if (name == null || name.isBlank()) {
+            return false;
+        }
+        this.name = name.trim();
+        return true;
+    }
+
+    /** Edits the course; blank courses are rejected. Day 6. */
+    public boolean setCourse(String course) {
+        if (course == null || course.isBlank()) {
+            return false;
+        }
+        this.course = course.trim();
+        return true;
     }
 
     @Override
