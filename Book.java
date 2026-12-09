@@ -1,8 +1,8 @@
 public class Book {
     private final String bookId;
-    private final String title;
-    private final String author;
-    private final int totalCopies;
+    private String title;
+    private String author;
+    private int totalCopies;
     private int availableCopies;
 
     public Book(String bookId, String title, String author, int totalCopies) {
@@ -44,6 +44,44 @@ public class Book {
 
     public int getAvailableCopies() {
         return availableCopies;
+    }
+
+    /** Copies currently out on loan. Day 6. */
+    public int getIssuedCopies() {
+        return totalCopies - availableCopies;
+    }
+
+    /** Edits the title; blank titles are rejected. Day 6. */
+    public boolean setTitle(String title) {
+        if (title == null || title.isBlank()) {
+            return false;
+        }
+        this.title = title.trim();
+        return true;
+    }
+
+    /** Edits the author; blank authors are rejected. Day 6. */
+    public boolean setAuthor(String author) {
+        if (author == null || author.isBlank()) {
+            return false;
+        }
+        this.author = author.trim();
+        return true;
+    }
+
+    /**
+     * Changes the total copy count, adjusting available copies by the
+     * same amount. Rejected when the new total is below 1 or below the
+     * number of copies currently issued, so an edit can never make
+     * available copies negative. Day 6.
+     */
+    public boolean setTotalCopies(int newTotalCopies) {
+        if (newTotalCopies < 1 || newTotalCopies < getIssuedCopies()) {
+            return false;
+        }
+        availableCopies += newTotalCopies - totalCopies;
+        totalCopies = newTotalCopies;
+        return true;
     }
 
     public boolean isAvailable() {
