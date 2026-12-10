@@ -2,9 +2,9 @@
 
 A console-based Java app for managing a small library — add books and members, search the catalogue, issue books to members, take returns, and track due dates.
 
-**Status: Week 4 project, Day 6 of 7 done.**
+**Status: Week 4 project, complete (Day 7 of 7 done).**
 
-## Features (Day 6)
+## Features
 - Add a book with a book ID, title, author, and total copies
 - Add a member with a member ID, name, and course
 - List all books with available/total copies
@@ -21,7 +21,9 @@ A console-based Java app for managing a small library — add books and members,
 - Edit a member (menu 14): name and course, blank keeps the current value
 - Delete a book / member (menu 15 / 16): asks for an explicit `y` confirmation and is refused while that book or member has active issues, so a loan never points at a deleted record; returned history is kept
 - Input validation (`InputValidator`): IDs may use only letters, digits, `-` or `_` (no spaces or commas, so CSV columns stay intact), text fields are trimmed with repeated spaces collapsed, and total copies must be a whole number from 1 to 1000
-- Cleaner grouped menu: books/members, issue/return, data/reports, and edit/delete sections; exit moved to option 17 (0 / exit / quit still work)
+- Cleaner grouped menu: books/members, issue/return, data/reports, and edit/delete sections; exit is option 17 (0 / exit / quit also work, in any case)
+- Sample data (Day 7): 6 books, 5 members and 5 issues shipped as `books.csv` / `members.csv` / `issues.csv` so the app is explorable on first run, plus menu option 18 to reload the sample data any time (`SampleData`); it asks for confirmation before replacing existing data
+- Final polish (Day 7): book list sorted by title and member list sorted by name (case-insensitive), and if input ends at the menu the app saves and exits cleanly instead of crashing
 - Duplicate book IDs and duplicate member IDs are rejected (case-insensitive)
 - Blank fields are rejected; total copies must be a whole number of at least 1
 - Book copies are tracked in the `Book` model (`borrowCopy` / `returnCopy` / `isAvailable`); each issue is stored as an `Issue` record with issue, due and return dates
@@ -36,20 +38,32 @@ A console-based Java app for managing a small library — add books and members,
 | 4 | Save and load books, members and issues from CSV files ✅ |
 | 5 | Reports: available vs issued, overdue books, member issue history ✅ |
 | 6 | Edit, delete records, input validation and a cleaner menu ✅ |
-| 7 | Final polish, sample data, complete README |
+| 7 | Final polish, sample data, complete README ✅ |
 
 ## Concepts used
-Classes and objects, `ArrayList`, loops, switch expressions, `Scanner` input, `java.time.LocalDate` with `ChronoUnit.DAYS` for due/overdue/late calculations, `Comparator` sorting by due date, streams for issued/overdue counts, and validation (blank checks, duplicate checks, availability and per-member limit checks). Day 6 moves the shared checks into an `InputValidator` utility class (ID format, text cleanup, ranged integer parsing, yes/no confirmation) and adds guarded setters on `Book`/`Member`, so edits reject blank values and a total-copies edit can never go below the copies currently issued. File I/O with `BufferedReader` / `PrintWriter` and try-with-resources for the CSV save/load in `LibraryStorage`, `LocalDate.parse` for dates read back from files, and a second `Book` constructor that restores the available-copies count when loading (clamped to 0..totalCopies, so a damaged save file can never create an impossible book). Reports live in a separate `LibraryReports` class of static, read-only methods, using `Comparator` sorting (by title, by overdue days, by issue date) and stream counts. Book availability is kept as state on the model itself, so issuing and returning only change `availableCopies`, while the `Issue` list keeps the loan history.
+Classes and objects, `ArrayList`, loops, switch expressions, `Scanner` input, `java.time.LocalDate` with `ChronoUnit.DAYS` for due/overdue/late calculations, `Comparator` sorting by due date, streams for issued/overdue counts, and validation (blank checks, duplicate checks, availability and per-member limit checks). Day 6 moves the shared checks into an `InputValidator` utility class (ID format, text cleanup, ranged integer parsing, yes/no confirmation) and adds guarded setters on `Book`/`Member`, so edits reject blank values and a total-copies edit can never go below the copies currently issued. File I/O with `BufferedReader` / `PrintWriter` and try-with-resources for the CSV save/load in `LibraryStorage`, `LocalDate.parse` for dates read back from files, and a second `Book` constructor that restores the available-copies count when loading (clamped to 0..totalCopies, so a damaged save file can never create an impossible book). Reports live in a separate `LibraryReports` class of static, read-only methods, using `Comparator` sorting (by title, by overdue days, by issue date) and stream counts. Book availability is kept as state on the model itself, so issuing and returning only change `availableCopies`, while the `Issue` list keeps the loan history. Day 7 adds a `SampleData` helper that builds the starter books, members and issues in code (the same data as the shipped CSVs, including an overdue loan and a late return so the reports have something to show), sorted list views with `Comparator.comparing` and case-insensitive ordering, and a `NoSuchElementException` guard so end-of-input at the menu saves and exits cleanly.
 
 ## How to run
 ```bash
-javac Book.java Member.java Issue.java LibraryStorage.java LibraryReports.java InputValidator.java LibraryManagement.java
+javac Book.java Member.java Issue.java LibraryStorage.java LibraryReports.java InputValidator.java SampleData.java LibraryManagement.java
 java LibraryManagement
 ```
 
-The repo ships with sample data (`books.csv`, `members.csv`, `issues.csv` — 3 books, 3 members, one active issue and one returned issue), so the first run already has something to list. Data is saved automatically on exit; deleting the CSV files starts the library empty again.
+## Sample data
+The repo ships with sample data so every feature can be tried immediately:
 
-## Example session
+- Books: 6 titles, 11 copies total, 8 available — `B103` Data Structures in C is fully issued, `B101` and `B102` are partly issued, and `B104`, `B105`, `B106` are fully available
+- Members: Aarav Sharma, Priya Verma and Ishita Verma (BE-CSE), Rohan Gupta (BCA), Kabir Mehta (BTech ECE)
+- Issues: 3 active (Priya Verma's Data Structures in C is overdue since 2026-12-04) and 2 returned (one 3 days late, one on time), so the issued-books view and all three reports have entries
+
+Data is saved automatically on exit. Deleting the CSV files starts the library empty again, or use menu option 18 to restore the sample data (it asks for confirmation before replacing existing data).
+
+## Data files
+- `books.csv` — `bookId,title,author,totalCopies,availableCopies`
+- `members.csv` — `memberId,name,course`
+- `issues.csv` — `bookId,memberId,issueDate,dueDate,returnDate` where `returnDate` is empty while the book is still issued
+
+## Example session (starting from an empty library)
 ```text
 ===== Library Management System =====
 Books: 0  |  Members: 0  |  Issued: 0  |  Overdue: 0
@@ -63,6 +77,7 @@ Books: 0  |  Members: 0  |  Issued: 0  |  Overdue: 0
 -- Data and reports --
 10. Save to CSV          11. Load from CSV
 12. Reports (available vs issued, overdue, member history)
+18. Load sample data
 -- Edit and delete --
 13. Edit a book          14. Edit a member
 15. Delete a book        16. Delete a member
