@@ -2,6 +2,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Scanner;
 
 public class LibraryManagement {
@@ -22,7 +23,15 @@ public class LibraryManagement {
         boolean running = true;
         while (running) {
             printMenu();
-            String choice = scanner.nextLine().trim();
+            String choice;
+            try {
+                choice = scanner.nextLine().trim().toLowerCase();
+            } catch (NoSuchElementException e) {
+                // Input ended (for example a piped script ran out of
+                // lines): save and exit cleanly instead of crashing.
+                System.out.println();
+                break;
+            }
             switch (choice) {
                 case "1" -> addBook();
                 case "2" -> addMember();
@@ -40,6 +49,7 @@ public class LibraryManagement {
                 case "14" -> editMember();
                 case "15" -> deleteBook();
                 case "16" -> deleteMember();
+                case "18" -> loadSampleData();
                 case "17", "0", "exit", "quit" -> running = false;
                 default -> System.out.println("Invalid choice. Enter a number from the menu.");
             }
@@ -77,6 +87,28 @@ public class LibraryManagement {
         loadSavedData();
     }
 
+    /**
+     * Replaces the current data with the Day 7 sample data (the same
+     * books, members and issues shipped in the CSV files). Asks for
+     * confirmation first when there is data to lose.
+     */
+    private void loadSampleData() {
+        if (!books.isEmpty() || !members.isEmpty() || !issues.isEmpty()) {
+            if (!confirm("Replace the current books, members and issues with sample data?")) {
+                System.out.println("Sample data not loaded.");
+                return;
+            }
+        }
+        books.clear();
+        members.clear();
+        issues.clear();
+        books.addAll(SampleData.sampleBooks());
+        members.addAll(SampleData.sampleMembers());
+        issues.addAll(SampleData.sampleIssues());
+        System.out.println("Sample data loaded: " + books.size() + " book(s), "
+                + members.size() + " member(s), " + issues.size() + " issue(s).");
+    }
+
     private void printMenu() {
         LocalDate today = LocalDate.now();
         long activeIssues = issues.stream().filter(issue -> !issue.isReturned()).count();
@@ -95,6 +127,7 @@ public class LibraryManagement {
         System.out.println("-- Data and reports --");
         System.out.println("10. Save to CSV          11. Load from CSV");
         System.out.println("12. Reports (available vs issued, overdue, member history)");
+        System.out.println("18. Load sample data");
         System.out.println("-- Edit and delete --");
         System.out.println("13. Edit a book          14. Edit a member");
         System.out.println("15. Delete a book        16. Delete a member");
@@ -177,7 +210,9 @@ public class LibraryManagement {
             return;
         }
         System.out.println("--- Books (" + books.size() + ") ---");
-        for (Book book : books) {
+        List<Book> sorted = new ArrayList<>(books);
+        sorted.sort(Comparator.comparing(Book::getTitle, String.CASE_INSENSITIVE_ORDER));
+        for (Book book : sorted) {
             System.out.println(book);
         }
     }
@@ -188,7 +223,9 @@ public class LibraryManagement {
             return;
         }
         System.out.println("--- Members (" + members.size() + ") ---");
-        for (Member member : members) {
+        List<Member> sorted = new ArrayList<>(members);
+        sorted.sort(Comparator.comparing(Member::getName, String.CASE_INSENSITIVE_ORDER));
+        for (Member member : sorted) {
             System.out.println(member);
         }
     }
