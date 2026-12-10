@@ -1,4 +1,7 @@
 bookId,title,author,totalCopies,availableCopies
 B101,Java Programming,James Gosling,2,1
-B102,Let Us C,Yashavant Kanetkar,3,3
-B103,Data Structures in C,Reema Thareja,1,1
+B102,Let Us C,Yashavant Kanetkar,3,2
+B103,Data Structures in C,Reema Thareja,1,0
+B104,Database System Concepts,Abraham Silberschatz,2,2
+B105,Operating System Concepts,Abraham Silberschatz,2,2
+B106,Introduction to Algorithms,Thomas H Cormen,1,1
